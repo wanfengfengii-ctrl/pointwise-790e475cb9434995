@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "web",
+  "setup": [
+    ["python3", "-B", "-m", "desk.application", "init", "--db", "classroom.sqlite3"],
+    ["python3", "-B", "dial_fixture.py", "init"]
+  ],
+  "start": ["python3", "-B", "-m", "desk.application", "serve", "--db", "classroom.sqlite3", "--host", "${POINTWISE_HOST}", "--port", "${POINTWISE_PORT}"],
+  "readiness_path": "/",
+  "verify": ["python3", "-B", "check_project.py"],
+  "demo": ["python3", "-B", "-m", "desk.application", "demo"]
+}
