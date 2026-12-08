@@ -2,6 +2,8 @@ from urllib.parse import urlencode
 
 from desk.advance import perform_beat
 from desk.base_levels import read_base_levels, set_base_level
+from desk.dial_page import render_dial_panel_for_base
+from desk.dial_practice import assert_base_channel_unlocked
 from desk.receipts import latest_receipt
 from desk.runs import get_run, load_release
 from desk.store import NotFound, name
@@ -60,6 +62,7 @@ def render_base(connection, desk_id='', message=''):
     controls = field('desk', '台面号', desk_id) + field('channel', '灯道号') + field('level', '亮度')
     editor = form('/base', 'base-form', controls, '调整普通底灯')
     current = ''
+    dial_panel = ''
     if desk_id:
         try:
             levels = read_base_levels(connection, desk_id)
@@ -74,11 +77,13 @@ def render_base(connection, desk_id='', message=''):
                 ))
                 + '</section>'
             )
-    return page('普通底灯', lookup + current + editor, message)
+        dial_panel = render_dial_panel_for_base(connection, desk_id, message)
+    return page('普通底灯', lookup + current + dial_panel + editor, message)
 
 
 def submit_base(connection, fields):
     desk_id = name(fields.get('desk'), '台面号')
     channel = name(fields.get('channel'), '灯道号')
+    assert_base_channel_unlocked(connection, desk_id, channel)
     level = set_base_level(connection, desk_id, channel, fields.get('level'))
     return render_base(connection, desk_id, f'灯道 {channel} 的普通底灯已调为 {encode_level(level)}')

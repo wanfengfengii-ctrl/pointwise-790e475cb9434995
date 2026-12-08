@@ -1,5 +1,6 @@
+from desk.dial_practice import assert_desk_calibration_unlocked
 from desk.web import data_attrs, field, form, json_field, json_text, page, row, table, textarea
-from patch.channels import get_desk_map, save_desk_map
+from patch.channels import Channel, get_desk_map, save_desk_map
 
 
 def render_setup(connection, desk_id='', message=''):
@@ -26,7 +27,13 @@ def render_setup(connection, desk_id='', message=''):
 
 
 def submit_setup(connection, fields):
+    raw_channels = json_field(fields, 'channels', '灯道标定')
+    normalized = tuple(sorted(
+        (Channel.from_data(item) for item in raw_channels),
+        key=lambda channel: channel.code,
+    ))
+    assert_desk_calibration_unlocked(connection, fields.get('desk'), fields.get('kind'), normalized)
     desk = save_desk_map(
-        connection, fields.get('desk'), fields.get('kind'), json_field(fields, 'channels', '灯道标定'),
+        connection, fields.get('desk'), fields.get('kind'), raw_channels,
     )
     return render_setup(connection, desk.desk_id, f'已保存标定版本 {desk.version}')

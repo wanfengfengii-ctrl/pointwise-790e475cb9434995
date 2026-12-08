@@ -36,7 +36,7 @@ caption {{ text-align: left; font-weight: bold; padding: .3rem 0; }} th, td {{ t
 </style></head><body><header><nav aria-label="业务入口">
 <a href="/">灯光练习台</a><a href="/setup">标定</a><a href="/preview">校样</a>
 <a href="/release">发行查询</a><a href="/load">领谱</a><a href="/base">普通底灯</a>
-<a href="/history">复盘</a></nav></header><main><h1>{text(title)}</h1>{notice}{body}</main></body></html>'''
+<a href="/dial">拨轮练习</a><a href="/history">复盘</a></nav></header><main><h1>{text(title)}</h1>{notice}{body}</main></body></html>'''
 
 
 def form(path, form_id, controls, label, *, method='post'):

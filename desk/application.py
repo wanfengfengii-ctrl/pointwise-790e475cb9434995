@@ -8,6 +8,16 @@ from urllib.parse import parse_qsl, urlsplit
 
 from desk.advance import perform_beat
 from desk.base_levels import init_base_schema, read_base_levels, set_base_level
+from desk.dial_page import (
+    render_dial_home,
+    render_round_page,
+    submit_dial_complete,
+    submit_dial_event,
+    submit_dial_finish,
+    submit_dial_start,
+    submit_dial_switch,
+)
+from desk.dial_practice import init_dial_schema
 from desk.receipts import init_receipt_schema
 from desk.run_page import render_base, render_load, render_run, submit_base, submit_load, submit_perform
 from desk.runs import init_run_schema, load_release
@@ -34,6 +44,7 @@ def _create_schema(connection):
     init_run_schema(connection)
     init_base_schema(connection)
     init_receipt_schema(connection)
+    init_dial_schema(connection)
 
 
 def initialize_example(database, sample_dir=EXAMPLES):
@@ -52,7 +63,8 @@ def _home():
 <li><a href="/setup?desk=studio">核对示例源台 studio</a></li>
 <li><a href="/preview?draft=evening">打开示例整谱 evening</a></li>
 <li><a href="/load?desk=annex">到相容台 annex 领谱</a></li>
-<li><a href="/base?desk=annex">查看 annex 普通底灯</a></li>
+<li><a href="/base?desk=annex">查看 annex 普通底灯与拨轮练习</a></li>
+<li><a href="/dial">拨轮练习：开轮、换接、按轮号查回</a></li>
 <li><a href="/run">找回练习</a>或<a href="/history">查看复盘</a></li>
 </ul>''')
 
@@ -82,6 +94,12 @@ def _get(connection, path, fields):
         return render_run(connection, run_id)
     if path == '/base':
         return render_base(connection, fields.get('desk', '').strip())
+    if path == '/dial':
+        round_raw = fields.get('round', '').strip()
+        if round_raw:
+            round_id = form_int(fields, 'round', '轮号', minimum=1)
+            return render_round_page(connection, round_id)
+        return render_dial_home(connection, fields.get('message', '').strip())
     if path == '/history':
         return show_history(connection, _lookup_id(fields, 'run', '练习号'))
     raise NotFound('找不到这个业务入口')
@@ -94,6 +112,15 @@ _POST = {
     '/load': submit_load,
     '/perform': submit_perform,
     '/base': submit_base,
+    '/dial/start': submit_dial_start,
+    '/dial/open': submit_dial_start,
+    '/dial/event': submit_dial_event,
+    '/dial/switch': submit_dial_switch,
+    '/dial/recheck': submit_dial_switch,
+    '/dial/complete': submit_dial_complete,
+    '/dial/resume': submit_dial_complete,
+    '/dial/finish': submit_dial_finish,
+    '/dial/stop': submit_dial_finish,
 }
 
 
@@ -106,6 +133,8 @@ def _post(connection, path, fields):
 
 def _error_page(connection, path, fields, error, writing):
     message = str(error)
+    if path == '/dial':
+        return render_dial_home(connection, message)
     if writing:
         if path == '/setup':
             return render_setup(connection, fields.get('desk', '').strip(), message)
@@ -118,6 +147,15 @@ def _error_page(connection, path, fields, error, writing):
             return render_run(connection, form_int(fields, 'run', '练习号', minimum=1), message)
         if path == '/base':
             return render_base(connection, fields.get('desk', '').strip(), message)
+        if path in ('/dial/start', '/dial/open'):
+            return render_base(connection, fields.get('desk', '').strip(), message)
+        if path in ('/dial/switch', '/dial/recheck', '/dial/complete', '/dial/resume',
+                    '/dial/finish', '/dial/stop'):
+            try:
+                round_id = form_int(fields, 'round', '轮号', minimum=1)
+                return render_round_page(connection, round_id, message, sync=False)
+            except Problem:
+                return render_dial_home(connection, message)
     return page('请求未办理', '<p><a href="/">返回业务入口</a></p>', message)
 
 
